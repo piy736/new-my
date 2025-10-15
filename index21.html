@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ceylon Plant Seed — Shop</title>
+  <style>
+    :root{
+      --green-1:#2e7d32; --green-2:#81c784; --bg:#f6f9f4; --card:#fff;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:"Noto Sans Sinhala", system-ui, Arial, sans-serif;
+      background:var(--bg); color:#212121; -webkit-font-smoothing:antialiased;
+    }
+    header{
+      background: linear-gradient(90deg,var(--green-1),var(--green-2));
+      color:#fff; padding:20px 16px; text-align:center;
+    }
+    header h1{ margin:0; font-size:26px; }
+    header p{ margin:6px 0 0; opacity:0.95; }
+
+    .container{ max-width:1100px; margin:20px auto; padding:0 16px; }
+
+    /* top bar with cart + search placeholder */
+    .topbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:12px; }
+    .search-wrap{ flex:1; display:flex; gap:8px; align-items:center; }
+    .search-input{
+      width:100%; padding:10px 12px; border-radius:10px; border:1px solid #ccc; background:#fff;
+    }
+    .cart-btn{
+      background:var(--card); border:1px solid #ccc; padding:8px 12px; border-radius:10px; cursor:pointer;
+      display:flex; align-items:center; gap:8px;
+    }
+
+    /* categories */
+    .categories{
+      display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:18px; margin-bottom:20px;
+    }
+    .cat-card{
+      background:var(--card); border-radius:12px; overflow:hidden; box-shadow:0 8px 22px rgba(0,0,0,0.07);
+      cursor:pointer; transition:transform .15s ease;
+    }
+    .cat-card:hover{ transform:translateY(-6px); }
+    .cat-card img{ width:100%; height:150px; object-fit:cover; display:block; }
+    .cat-body{ padding:12px; text-align:center; }
+    .cat-body h3{ margin:0 0 6px; color:var(--green-1); }
+    .cat-body p{ margin:0; opacity:0.85; font-size:14px; }
+
+    /* products area */
+    .products-section{ display:none; }
+    .products-section.active{ display:block; }
+    .products-header{ display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
+    .back-btn{ background:#fff; border:1px solid #ccc; padding:8px 12px; border-radius:8px; cursor:pointer; }
+    .products-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; }
+
+    .product-card{
+      background:var(--card); border-radius:10px; overflow:hidden; box-shadow:0 6px 16px rgba(0,0,0,0.06); text-align:center; padding-bottom:12px;
+    }
+    .product-card img{ width:100%; height:140px; object-fit:cover; display:block; cursor:zoom-in; }
+    .product-card h4{ margin:10px 8px 6px; color:var(--green-1); font-size:16px; }
+    .product-card p{ margin:0; font-weight:700; }
+    .product-actions{ display:flex; gap:8px; justify-content:center; margin-top:8px; padding:0 8px; }
+    .btn{
+      background:var(--green-1); color:#fff; border:none; padding:8px 12px; border-radius:8px; cursor:pointer;
+    }
+    .btn.secondary{ background:#fff; color:var(--green-1); border:1px solid #2e7d32; }
+
+    footer{ margin-top:28px; background:var(--green-1); color:#fff; text-align:center; padding:14px 8px; border-radius:8px; }
+
+    /* modal / overlays */
+    .overlay{ position:fixed; inset:0; display:none; justify-content:center; align-items:center; background:rgba(0,0,0,0.5); z-index:1200; padding:18px; }
+    .overlay.active{ display:flex; }
+    .modal{ background:#fff; border-radius:12px; max-width:700px; width:100%; padding:18px; box-shadow:0 14px 40px rgba(0,0,0,0.25); max-height:90vh; overflow:auto; }
+    .modal h3{ margin-top:0; color:var(--green-1); }
+    .modal .price{ font-weight:800; margin:8px 0; font-size:18px; }
+    .modal .bank{ background:#f6f6f6; padding:10px; border-radius:8px; margin-top:10px; font-size:14px; }
+    .modal .modal-actions{ display:flex; gap:10px; justify-content:flex-end; margin-top:14px; }
+
+    /* cart drawer */
+    .cart-drawer{ position:fixed; right:18px; top:70px; width:320px; max-width:92%; background:#fff; border-radius:12px; box-shadow:0 18px 48px rgba(0,0,0,0.25); padding:12px; z-index:1300; display:none; }
+    .cart-drawer.active{ display:block; }
+    .cart-item{ display:flex; gap:8px; align-items:center; padding:8px 0; border-bottom:1px dashed #eee; }
+    .cart-item img{ width:60px; height:60px; object-fit:cover; border-radius:8px; }
+    .cart-item .meta{ flex:1; }
+    .cart-item .meta h4{ margin:0; font-size:14px; color:var(--green-1); }
+    .cart-actions{ display:flex; justify-content:space-between; align-items:center; margin-top:12px; }
+    .small-btn{ background:#fff; border:1px solid #ccc; padding:6px 8px; border-radius:8px; cursor:pointer; }
+
+    @media(max-width:600px){
+      .categories{ grid-template-columns:1fr; }
+      .products-grid{ grid-template-columns:1fr; }
+      .topbar{ flex-direction:column; align-items:stretch; }
+      .cart-drawer{ left:50%; transform:translateX(-50%); right:auto; top:auto; bottom:18px; width:94%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Ceylon Plant Seed</h1>
+    <p>පලතුරු • එලවලු • විසිතුරු මල් — search, cart & checkout සමඟ</p>
+  </header>
+
+  <main class="container">
+    <div class="topbar">
+      <div class="search-wrap" style="max-width:720px;">
+        <input id="globalSearch" class="search-input" placeholder="🔎 මෙහි ලියන්න — බීජ නාමය සෙවන්න (ตัวอย่าง: අඹ, බණ්ඩක්කා)" />
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button id="openCartBtn" class="cart-btn">🛍️ Cart (<span id="cartCount">0</span>)</button>
+      </div>
+    </div>
+
+    <!-- Categories -->
+    <section id="categoriesSection">
+      <h2 style="margin-bottom:10px;">අපගේ බීජ කාණ්ඩ</h2>
+      <div class="categories" id="categories"></div>
+    </section>
+
+    <!-- Products -->
+    <section id="productsSection" class="products-section">
+      <div class="products-header">
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button id="backToCats" class="back-btn">⬅︎ නැවත කැටගරි</button>
+        </div>
+        <h2 id="productsTitle" style="margin:0;"></h2>
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <input id="catSearch" class="search-input" placeholder="🔎 මෙම කැටගරියේ බීජ නාමය සෙවන්න">
+      </div>
+
+      <div class="products-grid" id="productsGrid"></div>
+    </section>
+  </main>
+
+  <!-- Payment Modal (single product or cart checkout) -->
+  <div id="paymentOverlay" class="overlay" onclick="overlayClick(event)">
+    <div class="modal" role="dialog" aria-modal="true" onclick="event.stopPropagation()">
+      <h3 id="paymentTitle">ගෙවීම් විස්තර</h3>
+      <div id="paymentBody">
+        <!-- Filled by JS -->
+      </div>
+
+      <div class="bank">
+        <strong>🏦 Bank:</strong> Bank of Ceylon<br>
+        <strong>💳 Account Name:</strong> Ceylon Plant Seed<br>
+        <strong>🧾 Account No:</strong> 123456789<br>
+        <strong>🌍 SWIFT:</strong> BCEYLKLX<br>
+        <strong>📩 Email:</strong> payments@ceylonplantseed.com
+      </div>
+
+      <div class="modal-actions">
+        <button class="small-btn" onclick="closePayment()">Close</button>
+        <button class="btn" onclick="confirmPayment()">Confirm Payment</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cart drawer -->
+  <div id="cartDrawer" class="cart-drawer" aria-hidden="true">
+    <h3 style="margin-top:0">🛒 ඔබගේ Cart</h3>
+    <div id="cartItemsWrap">
+      <!-- items -->
+    </div>
+    <div class="cart-actions">
+      <div>
+        <strong>සියලු මුළු එකතුව:</strong>
+        <div id="cartTotal">රු. 0</div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="btn" id="checkoutCartBtn">Buy Now (Cart)</button>
+        <button class="small-btn" id="clearCartBtn">Clear Cart</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div>📩 info@ceylonplantseed.com &nbsp; | &nbsp; 🌍 Shipping: UK | USA | Australia | England</div>
+  </footer>
+
+  <script>
+    // --- Sample data (same 3 categories) ---
+    const data = {
+      "pala": {
+        title: "🍎 පලතුරු ඇට",
+        description: "රසවත් පලතුරු වර්ග",
+        image: "https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?auto=format&fit=crop&w=1200&q=60",
+        products: [
+          { id: "p1", name: "අඹ බීජ", price: 250, image: "https://images.unsplash.com/photo-1571689935064-9b1d8b1b8e0b?auto=format&fit=crop&w=800&q=60" },
+          { id: "p2", name: "කොස් බීජ", price: 200, image: "https://images.unsplash.com/photo-1584036561584-b03c19da874c?auto=format&fit=crop&w=800&q=60" },
+          { id: "p3", name: "අන්නාසි බීජ", price: 300, image: "https://images.unsplash.com/photo-1502741126161-b048400d6f20?auto=format&fit=crop&w=800&q=60" }
+        ]
+      },
+      "elavalu": {
+        title: "🥕 එලවලු ඇට",
+        description: "ප්‍රසිද්ධ එලවලු වර්ග",
+        image: "https://images.unsplash.com/photo-1473093226795-af9932fe5856?auto=format&fit=crop&w=1200&q=60",
+        products: [
+          { id: "e1", name: "බණ්ඩක්කා", price: 150, image: "https://images.unsplash.com/photo-1592928306646-9f9e3c6d9b1a?auto=format&fit=crop&w=800&q=60" },
+          { id: "e2", name: "ගෝවා", price: 180, image: "https://images.unsplash.com/photo-1476526939366-1a2b2b9b6f2f?auto=format&fit=crop&w=800&q=60" },
+          { id: "e3", name: "කරලැ", price: 170, image: "https://images.unsplash.com/photo-1582515073490-3998136c0cda?auto=format&fit=crop&w=800&q=60" },
+          { id: "e4", name: "ළූනු බීජ", price: 160, image: "https://images.unsplash.com/photo-1572441710267-5e9f7e6d8f5d?auto=format&fit=crop&w=800&q=60" }
+        ]
+      },
+      "wisithuru": {
+        title: "🌸 විසිතුරු මල්",
+        description: "සොඳුරු මල් වර්ග",
+        image: "https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?auto=format&fit=crop&w=1200&q=60",
+        products: [
+          { id: "w1", name: "රෝස මල් බීජ", price: 200, image: "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=800&q=60" },
+          { id: "w2", name: "නෙලුම් බීජ", price: 220, image: "https://images.unsplash.com/photo-1504198453319-5ce911bafcde?auto=format&fit=crop&w=800&q=60" },
+          { id: "w3", name: "මල්ලි මල් බීජ", price: 180, image: "https://images.unsplash.com/photo-1482192596544-9eb780fc7f66?auto=format&fit=crop&w=800&q=60" }
+        ]
+      }
+    };
+
+    // --- Cart (localStorage) ---
+    let cart = JSON.parse(localStorage.getItem('cps_cart') || '[]');
+
+    function saveCart(){
+      localStorage.setItem('cps_cart', JSON.stringify(cart));
+      renderCartCount();
+    }
+
+    function renderCartCount(){
+      document.getElementById('cartCount').textContent = cart.reduce((s,i)=> s + i.qty, 0);
+    }
+
+    // --- render categories ---
+    const categoriesContainer = document.getElementById('categories');
+    function renderCategories(){
+      categoriesContainer.innerHTML = '';
+      for(const key of Object.keys(data)){
+        const cat = data[key];
+        const div = document.createElement('div');
+        div.className = 'cat-card';
+        div.innerHTML = `
+          <img src="${cat.image}" alt="${cat.title}">
+          <div class="cat-body">
+            <h3>${cat.title}</h3>
+            <p>${cat.description}</p>
+          </div>
+        `;
+        div.addEventListener('click', ()=> showProducts(key));
+        categoriesContainer.appendChild(div);
+      }
+    }
+
+    // --- show products for category ---
+    const productsSection = document.getElementById('productsSection');
+    const productsGrid = document.getElementById('productsGrid');
+    const productsTitle = document.getElementById('productsTitle');
+    function showProducts(catKey){
+      const cat = data[catKey];
+      productsGrid.innerHTML = '';
+      productsTitle.textContent = cat.title;
+      cat.products.forEach((p)=>{
+        const card = document.createElement('div');
+        card.className = 'product-card';
+        card.innerHTML = `
+          <img src="${p.image}" alt="${p.name}" data-id="${p.id}">
+          <h4>${p.name}</h4>
+          <p>රු. ${p.price}</p>
+          <div class="product-actions">
+            <button class="btn add-cart" data-id="${p.id}">🛒 Add to Cart</button>
+            <button class="btn secondary buy-now" data-id="${p.id}">Buy Now</button>
+          </div>
+        `;
+        productsGrid.appendChild(card);
+      });
+
+      // show products section, hide categories
+      document.getElementById('categoriesSection').style.display = 'none';
+      productsSection.classList.add('active');
+      // attach listeners
+      attachProductListeners();
+    }
+
+    document.getElementById('backToCats').addEventListener('click', ()=>{
+      productsSection.classList.remove('active');
+      document.getElementById('categoriesSection').style.display = '';
+    });
+
+    // --- lookup product by id ---
+    function findProductById(id){
+      for(const k of Object.keys(data)){
+        const found = data[k].products.find(p=>p.id === id);
+        if(found) return found;
+      }
+      return null;
+    }
+
+    // --- product listeners ---
+    function attachProductListeners(){
+      // Add to Cart
+      document.querySelectorAll('.add-cart').forEach(btn=>{
+        btn.addEventListener('click', (e)=>{
+          const id = e.currentTarget.getAttribute('data-id');
+          addToCartById(id);
+        });
+      });
+      // Buy Now
+      document.querySelectorAll('.buy-now').forEach(btn=>{
+        btn.addEventListener('click', (e)=>{
+          const id = e.currentTarget.getAttribute('data-id');
+          const prod = findProductById(id);
+          openPaymentModalSingle(prod);
+        });
+      });
+      // image click -> open modal preview
+      document.querySelectorAll('.product-card img').forEach(img=>{
+        img.addEventListener('click', (e)=>{
+          const id = e.currentTarget.getAttribute('data-id');
+          const prod = findProductById(id);
+          openPreview(prod);
+        });
+      });
+    }
+
+    // --- Add to cart logic ---
+    function addToCartById(id){
+      const prod = findProductById(id);
+      if(!prod) return;
+      const existing = cart.find(i=>i.id === prod.id);
+      if(existing) existing.qty += 1;
+      else cart.push({ id: prod.id, name: prod.name, price: prod.price, image: prod.image, qty: 1 });
+      saveCart();
+      renderCartDrawer();
+      // small feedback
+      alert(`${prod.name} cart එකට එකතු විය ✅`);
+    }
+
+    // --- Cart drawer render ---
+    const cartDrawer = document.getElementById('cartDrawer');
+    function renderCartDrawer(){
+      const wrap = document.getElementById('cartItemsWrap');
+      wrap.innerHTML = '';
+      if(cart.length === 0){
+        wrap.innerHTML = '<p style="opacity:0.8;">Cart එක හිස්යි.</p>';
+      } else {
+        cart.forEach((it, idx)=>{
+          const div = document.createElement('div');
+          div.className = 'cart-item';
+          div.innerHTML = `
+            <img src="${it.image}" alt="${it.name}">
+            <div class="meta">
+              <h4>${it.name}</h4>
+              <div>රු. ${it.price} × ${it.qty} = රු. ${it.price * it.qty}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;">
+              <button class="small-btn qty-dec" data-idx="${idx}">-</button>
+              <button class="small-btn qty-inc" data-idx="${idx}">+</button>
+              <button class="small-btn remove" data-idx="${idx}">Remove</button>
+            </div>
+          `;
+          wrap.appendChild(div);
+        });
+      }
+      document.getElementById('cartTotal').textContent = 'රු. ' + cart.reduce((s,i)=> s + i.price * i.qty, 0);
+      attachCartListeners();
+      renderCartCount();
+    }
+
+    // cart control listeners
+    function attachCartListeners(){
+      document.querySelectorAll('.qty-inc').forEach(b=> b.addEventListener('click', (e)=>{
+        const i = +e.currentTarget.getAttribute('data-idx');
+        cart[i].qty += 1; saveCart(); renderCartDrawer();
+      }));
+      document.querySelectorAll('.qty-dec').forEach(b=> b.addEventListener('click', (e)=>{
+        const i = +e.currentTarget.getAttribute('data-idx');
+        cart[i].qty -= 1;
+        if(cart[i].qty <= 0) cart.splice(i,1);
+        saveCart(); renderCartDrawer();
+      }));
+      document.querySelectorAll('.remove').forEach(b=> b.addEventListener('click', (e)=>{
+        const i = +e.currentTarget.getAttribute('data-idx');
+        if(confirm('Remove this item from cart?')){ cart.splice(i,1); saveCart(); renderCartDrawer(); }
+      }));
+    }
+
+    // open/close cart
+    document.getElementById('openCartBtn').addEventListener('click', ()=>{
+      cartDrawer.classList.toggle('active');
+      renderCartDrawer();
+    });
+
+    // clear cart
+    document.getElementById('clearCartBtn').addEventListener('click', ()=>{
+      if(cart.length === 0) return;
+      if(confirm('Cart එක හිස් කරන්නද?')){ cart = []; saveCart(); renderCartDrawer(); }
+    });
+
+    // checkout cart button -> payment modal for cart
+    document.getElementById('checkoutCartBtn').addEventListener('click', ()=>{
+      if(cart.length === 0){ alert('Cart එක හිස්යි. Items එකතු කරන්න.'); return; }
+      openPaymentModalCart();
+    });
+
+    // --- Payment modal logic ---
+    const paymentOverlay = document.getElementById('paymentOverlay');
+    const paymentBody = document.getElementById('paymentBody');
+    let currentPayment = null; // { type: 'single'|'cart', items: [...] }
+
+    function openPaymentModalSingle(prod){
+      currentPayment = { type: 'single', items: [{ id: prod.id, name: prod.name, price: prod.price }] };
+      renderPaymentBody();
+      paymentOverlay.classList.add('active');
+    }
+
+    function openPaymentModalCart(){
+      currentPayment = { type: 'cart', items: cart.map(i=> ({ id:i.id, name:i.name, price:i.price, qty:i.qty })) };
+      renderPaymentBody();
+      paymentOverlay.classList.add('active');
+    }
+
+    function renderPaymentBody(){
+      if(!currentPayment) return;
+      paymentBody.innerHTML = '';
+      if(currentPayment.type === 'single'){
+        const it = currentPayment.items[0];
+        paymentBody.innerHTML = `
+          <p><strong>නිෂ්පාදනය:</strong> ${it.name}</p>
+          <p class="price">මිල: රු. ${it.price}</p>
+        `;
+      } else {
+        let html = '<div><strong>Cart Items:</strong></div><div style="margin-top:8px;">';
+        currentPayment.items.forEach(it=>{
+          html += `<div style="margin-bottom:6px;">${it.name} ${it.qty ? '×'+it.qty : ''} — රු. ${ (it.price * (it.qty||1)) }</div>`;
+        });
+        const total = currentPayment.items.reduce((s,i)=> s + i.price * (i.qty||1), 0);
+        html += `</div><div style="margin-top:10px;" class="price">Total: රු. ${total}</div>`;
+        paymentBody.innerHTML = html;
+      }
+    }
+
+    function closePayment(){
+      currentPayment = null;
+      paymentOverlay.classList.remove('active');
+    }
+
+    function overlayClick(e){
+      // click outside modal closes
+      if(e.target === paymentOverlay) closePayment();
+    }
+
+    function confirmPayment(){
+      if(!currentPayment) return;
+      // Mock confirmation: in real app we'd verify payment
+      if(currentPayment.type === 'single'){
+        alert(`ගෙවීම සාර්ථකයි ✅\n\n${currentPayment.items[0].name} — රු. ${currentPayment.items[0].price}`);
+      } else {
+        const total = currentPayment.items.reduce((s,i)=> s + i.price * (i.qty||1), 0);
+        alert(`Cart ගෙවීම සාර්ථකයි ✅\n\nTotal: රු. ${total}`);
+        // clear cart after successful checkout
+        cart = []; saveCart(); renderCartDrawer();
+      }
+      closePayment();
+    }
+
+    // image preview modal (simple)
+    function openPreview(prod){
+      currentPayment = { type: 'preview', items:[{ name: prod.name, price: prod.price, image: prod.image }] };
+      // reuse payment overlay for preview but show image
+      paymentBody.innerHTML = `
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+          <div style="flex:1;min-width:180px;"><img src="${prod.image}" alt="${prod.name}" style="width:100%;border-radius:8px;max-height:300px;object-fit:cover"></div>
+          <div style="flex:1;min-width:160px;">
+            <h4 style="margin:0;color:var(--green-1)">${prod.name}</h4>
+            <div style="margin-top:8px;font-weight:700">රු. ${prod.price}</div>
+            <div style="margin-top:10px;opacity:0.9">Click "Buy Now" or "Add to Cart" from product list to continue.</div>
+          </div>
+        </div>
+      `;
+      paymentOverlay.classList.add('active');
+    }
+
+    // --- Search features ---
+    document.getElementById('globalSearch').addEventListener('input', (e)=>{
+      const q = e.target.value.trim().toLowerCase();
+      if(q === ''){
+        // show categories
+        document.getElementById('categoriesSection').style.display = '';
+        productsSection.classList.remove('active');
+        return;
+      }
+      // Find matching products across categories and show as temporary product view
+      const matches = [];
+      for(const k of Object.keys(data)){
+        for(const p of data[k].products){
+          if(p.name.toLowerCase().includes(q)) matches.push(p);
+        }
+      }
+      // show as products Section with title "Search results"
+      productsGrid.innerHTML = '';
+      productsTitle.textContent = `🔎 Search results for "${q}"`;
+      matches.forEach(p=>{
+        const card = document.createElement('div');
+        card.className = 'product-card';
+        card.innerHTML = `
+          <img src="${p.image}" alt="${p.name}" data-id="${p.id}">
+          <h4>${p.name}</h4>
+          <p>රු. ${p.price}</p>
+          <div class="product-actions">
+            <button class="btn add-cart" data-id="${p.id}">🛒 Add to Cart</button>
+            <button class="btn secondary buy-now" data-id="${p.id}">Buy Now</button>
+          </div>
+        `;
+        productsGrid.appendChild(card);
+      });
+      document.getElementById('categoriesSection').style.display = 'none';
+      productsSection.classList.add('active');
+      attachProductListeners();
+    });
+
+    // category-level search
+    document.getElementById('catSearch').addEventListener('input', (e)=>{
+      const q = e.target.value.trim().toLowerCase();
+      // filter currently shown products
+      const imgs = document.querySelectorAll('.product-card');
+      imgs.forEach(card=>{
+        const title = card.querySelector('h4').textContent.toLowerCase();
+        if(title.includes(q)) card.style.display = '';
+        else card.style.display = 'none';
+      });
+    });
+
+    // --- initial render ---
+    renderCategories();
+    renderCartCount();
+    renderCartDrawer();
+  </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ceylon Plant Seed — Categories</title>
+  <style>
+    :root{
+      --green-1: #2e7d32;
+      --green-2: #81c784;
+      --bg: #f6f9f4;
+      --card-white: #ffffff;
+    }
+    body{
+      margin:0;
+      font-family: "Noto Sans Sinhala", sans-serif, system-ui, Arial;
+      background: var(--bg);
+      color:#222;
+      -webkit-font-smoothing:antialiased;
+    }
+
+    header{
+      background: linear-gradient(90deg,var(--green-1),var(--green-2));
+      color:#fff;
+      text-align:center;
+      padding:28px 16px;
+    }
+    header h1{ margin:0; font-size:28px; }
+    header p{ margin:6px 0 0; opacity:0.95; }
+
+    .container{ max-width:1100px; margin:28px auto; padding:0 16px; }
+
+    /* category cards */
+    .categories{
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px,1fr));
+      gap:20px;
+      margin-bottom:28px;
+    }
+    .cat-card{
+      background:var(--card-white);
+      border-radius:12px;
+      overflow:hidden;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+      cursor:pointer;
+      display:flex;
+      flex-direction:column;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .cat-card:hover{ transform: translateY(-6px); box-shadow: 0 12px 28px rgba(0,0,0,0.12); }
+    .cat-card img{ width:100%; height:160px; object-fit:cover; display:block; }
+    .cat-card .cat-body{ padding:14px; text-align:center; }
+    .cat-card h3{ margin:0 0 6px; color:var(--green-1); }
+    .cat-card p{ margin:0; opacity:0.85; }
+
+    /* products area */
+    .products-section{ display:none; }
+    .products-section.active{ display:block; }
+    .products-header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:14px;
+    }
+    .back-btn{
+      background:#fff;
+      border:1px solid #ccc;
+      padding:8px 12px;
+      border-radius:8px;
+      cursor:pointer;
+    }
+    .products-grid{
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px,1fr));
+      gap:18px;
+    }
+    .product-card{
+      background:var(--card-white);
+      border-radius:10px;
+      overflow:hidden;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      text-align:center;
+      padding-bottom:12px;
+    }
+    .product-card img{
+      width:100%;
+      height:140px;
+      object-fit:cover;
+      display:block;
+      cursor: zoom-in; /* indicates clickable image */
+    }
+    .product-card h4{ margin:10px 8px 6px; color:var(--green-1); }
+    .product-card p{ margin:0; opacity:0.9; font-weight:600; }
+
+    /* modal for large image + price */
+    .modal{
+      position:fixed;
+      inset:0;
+      display:none;
+      justify-content:center;
+      align-items:center;
+      background: rgba(0,0,0,0.55);
+      z-index:1200;
+      padding:20px;
+    }
+    .modal.active{ display:flex; }
+    .modal-box{
+      background:#fff;
+      border-radius:12px;
+      max-width:900px;
+      width:100%;
+      max-height:90vh;
+      box-shadow: 0 14px 40px rgba(0,0,0,0.3);
+      overflow:auto;
+      display:flex;
+      gap:18px;
+      padding:18px;
+      align-items:center;
+    }
+    .modal-img{ flex:1 1 60%; min-width:250px; }
+    .modal-img img{ width:100%; height:100%; object-fit:contain; border-radius:8px; }
+    .modal-body{ flex:1 1 40%; padding:6px 4px; }
+    .modal-body h3{ margin-top:0; color:var(--green-1); }
+    .modal-body .price{ font-size:20px; font-weight:700; margin:12px 0; }
+    .modal-close{
+      background:var(--green-1);
+      color:#fff;
+      border:none;
+      padding:10px 14px;
+      border-radius:8px;
+      cursor:pointer;
+    }
+
+    footer{
+      margin-top:36px;
+      background:var(--green-1);
+      color:#fff;
+      text-align:center;
+      padding:18px 12px;
+      border-radius:10px;
+    }
+
+    /* small screens adjustments */
+    @media (max-width:600px){
+      .modal-box{ flex-direction:column; }
+      .modal-img{ width:100%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Ceylon Plant Seed</h1>
+    <p>පලතුරු • එලවලු • විසිතුරු මල් — කැටගරි අනුව පෙන්වන්න</p>
+  </header>
+
+  <main class="container">
+    <!-- Categories -->
+    <section id="categoriesSection">
+      <h2 style="margin-bottom:12px;">අපගේ බීජ කාණ්ඩ</h2>
+      <div class="categories" id="categories">
+        <!-- category cards populated by JS -->
+      </div>
+    </section>
+
+    <!-- Products (shown after clicking category) -->
+    <section id="productsSection" class="products-section">
+      <div class="products-header">
+        <div>
+          <button class="back-btn" id="backToCats">⬅︎ නැවත කැටගරි</button>
+        </div>
+        <h2 id="productsTitle" style="margin:0; text-align:right;"></h2>
+      </div>
+
+      <div class="products-grid" id="productsGrid">
+        <!-- product cards by JS -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: large photo + price -->
+  <div id="productModal" class="modal" onclick="closeModal(event)">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-img" id="modalImageContainer">
+        <!-- image -->
+      </div>
+      <div class="modal-body">
+        <h3 id="modalTitle">නම</h3>
+        <div class="price" id="modalPrice">රු. 0</div>
+        <p id="modalDesc" style="opacity:0.9;">ඇට විස්තර / ලබා ගැනීමේ අත්දැකීම්.</p>
+        <div style="margin-top:14px;">
+          <button class="modal-close" onclick="closeModal(event)">නිම කරන්න</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div>📩 info@ceylonplantseed.com &nbsp; | &nbsp; 🌍 Shipping: UK | USA | Australia | England</div>
+  </footer>
+
+  <script>
+    // Sample data for 3 categories: Fruits, Vegetables, Ornamental Flowers
+    const data = {
+      "pala" : { // පලතුරු ඇට
+        title: "🍎 පලතුරු ඇට",
+        description: "රසවත් පලතුරු වර්ග — නියාමිතව නිවැරදි බීජ",
+        image: "https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?auto=format&fit=crop&w=1200&q=60",
+        products: [
+          { name: "අඹ බීජ", price: 250, image: "https://images.unsplash.com/photo-1571689935064-9b1d8b1b8e0b?auto=format&fit=crop&w=800&q=60" },
+          { name: "කොස් බීජ", price: 200, image: "https://images.unsplash.com/photo-1584036561584-b03c19da874c?auto=format&fit=crop&w=800&q=60" },
+          { name: "අන්නාසි බීජ", price: 300, image: "https://images.unsplash.com/photo-1502741126161-b048400d6f20?auto=format&fit=crop&w=800&q=60" }
+        ]
+      },
+      "elavalu": { // එලවලු ඇට
+        title: "🥕 එලවලු ඇට",
+        description: "රටේ ප්‍රසිද්ධ එලවලු වර්ග — බීජ උසස් තත්ත්වයේ",
+        image: "https://images.unsplash.com/photo-1473093226795-af9932fe5856?auto=format&fit=crop&w=1200&q=60",
+        products: [
+          { name: "බණ්ඩක්කා", price: 150, image: "https://images.unsplash.com/photo-1592928306646-9f9e3c6d9b1a?auto=format&fit=crop&w=800&q=60" },
+          { name: "ගෝවා", price: 180, image: "https://images.unsplash.com/photo-1476526939366-1a2b2b9b6f2f?auto=format&fit=crop&w=800&q=60" },
+          { name: "කරලැ", price: 170, image: "https://images.unsplash.com/photo-1582515073490-3998136c0cda?auto=format&fit=crop&w=800&q=60" },
+          { name: "ළූනු (Onion) බීජ", price: 160, image: "https://images.unsplash.com/photo-1572441710267-5e9f7e6d8f5d?auto=format&fit=crop&w=800&q=60" }
+        ]
+      },
+      "wisithuru": { // විසිතුරු මල්
+        title: "🌸 විසිතුරු මල්",
+        description: "හීන මෙන්ම සොඳුරු මල් වගාවට බීජ",
+        image: "https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?auto=format&fit=crop&w=1200&q=60",
+        products: [
+          { name: "රෝස මල් බීජ", price: 200, image: "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=800&q=60" },
+          { name: "නෙලුම් බීජ", price: 220, image: "https://images.unsplash.com/photo-1504198453319-5ce911bafcde?auto=format&fit=crop&w=800&q=60" },
+          { name: "මල්ලි මල් බීජ", price: 180, image: "https://images.unsplash.com/photo-1482192596544-9eb780fc7f66?auto=format&fit=crop&w=800&q=60" }
+        ]
+      }
+    };
+
+    // Render category cards
+    const categoriesContainer = document.getElementById('categories');
+    function renderCategories(){
+      categoriesContainer.innerHTML = '';
+      for(const key of Object.keys(data)){
+        const cat = data[key];
+        const div = document.createElement('div');
+        div.className = 'cat-card';
+        div.innerHTML = `
+          <img src="${cat.image}" alt="${cat.title}" loading="lazy">
+          <div class="cat-body">
+            <h3>${cat.title}</h3>
+            <p>${cat.description}</p>
+          </div>
+        `;
+        div.addEventListener('click', ()=> showProducts(key));
+        categoriesContainer.appendChild(div);
+      }
+    }
+
+    // Show products for a category
+    const productsSection = document.getElementById('productsSection');
+    const productsGrid = document.getElementById('productsGrid');
+    const productsTitle = document.getElementById('productsTitle');
+
+    function showProducts(catKey){
+      const cat = data[catKey];
+      productsGrid.innerHTML = '';
+      productsTitle.textContent = cat.title;
+      // create cards
+      cat.products.forEach((p, idx) => {
+        const card = document.createElement('div');
+        card.className = 'product-card';
+        card.innerHTML = `
+          <img src="${p.image}" alt="${p.name}" data-cat="${catKey}" data-idx="${idx}" title="Click to view">
+          <h4>${p.name}</h4>
+          <p>රු. ${p.price}</p>
+        `;
+        // image click -> open modal with larger image and price
+        card.querySelector('img').addEventListener('click', (e)=>{
+          const idx = e.currentTarget.getAttribute('data-idx');
+          openModal(catKey, idx);
+        });
+        productsGrid.appendChild(card);
+      });
+
+      // switch views
+      document.getElementById('categoriesSection').style.display = 'none';
+      productsSection.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ceylon Plant Seed — Shop</title>
+  <style>
+    :root{
+      --green-1:#2e7d32; --green-2:#81c784; --bg:#f6f9f4; --card:#fff;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:"Noto Sans Sinhala", system-ui, Arial, sans-serif;
+      background:var(--bg); color:#212121; -webkit-font-smoothing:antialiased;
+    }
+    header{
+      background: linear-gradient(90deg,var(--green-1),var(--green-2));
+      color:#fff; padding:20px 16px; text-align:center;
+    }
+    header h1{ margin:0; font-size:26px; }
+    header p{ margin:6px 0 0; opacity:0.95; }
+
+    .container{ max-width:1100px; margin:20px auto; padding:0 16px; }
+
+    /* top bar with cart + search placeholder */
+    .topbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:12px; }
+    .search-wrap{ flex:1; display:flex; gap:8px; align-items:center; }
+    .search-input{
+      width:100%; padding:10px 12px; border-radius:10px; border:1px solid #ccc; background:#fff;
+    }
+    .cart-btn{
+      background:var(--card); border:1px solid #ccc; padding:8px 12px; border-radius:10px; cursor:pointer;
+      display:flex; align-items:center; gap:8px;
+    }
+
+    /* categories */
+    .categories{
+      display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:18px; margin-bottom:20px;
+    }
+    .cat-card{
+      background:var(--card); border-radius:12px; overflow:hidden; box-shadow:0 8px 22px rgba(0,0,0,0.07);
+      cursor:pointer; transition:transform .15s ease;
+    }
+    .cat-card:hover{ transform:translateY(-6px); }
+    .cat-card img{ width:100%; height:150px; object-fit:cover; display:block; }
+    .cat-body{ padding:12px; text-align:center; }
+    .cat-body h3{ margin:0 0 6px; color:var(--green-1); }
+    .cat-body p{ margin:0; opacity:0.85; font-size:14px; }
+
+    /* products area */
+    .products-section{ display:none; }
+    .products-section.active{ display:block; }
+    .products-header{ display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
+    .back-btn{ background:#fff; border:1px solid #ccc; padding:8px 12px; border-radius:8px; cursor:pointer; }
+    .products-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; }
+
+    .product-card{
+      background:var(--card); border-radius:10px; overflow:hidden; box-shadow:0 6px 16px rgba(0,0,0,0.06); text-align:center; pad
+' });
+    }
+
+    // Back button
+    document.getElementById('backToCats').addEventListener('click', ()=>{
+      productsSection.classList.remove('active');
+      document.getElementById('categoriesSection').style.display = '';
+    }
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ceylon Plant Seed</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Noto Sans Sinhala", sans-serif;
+      background-color: #f6f9f4;
+      color: #333;
+    }
+    header {
+      background: linear-gradient(to right, #2e7d32, #81c784);
+      color: white;
+      text-align: center;
+      padding: 20px 0;
+    }
+    nav {
+      background: #e8f5e9;
+      display: flex;
+      justify-content: center;
+      padding: 10px;
+    }
+    nav a {
+      text-decoration: none;
+      color: #2e7d32;
+      margin: 0 15px;
+      font-weight: bold;
+    }
+    nav a:hover { color: #1b5e20; }
+    .hero {
+      background: url('https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=1600&q=60') center/cover no-repeat;
+      height: 400px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: white;
+      text-shadow: 2px 2px 6px #000;
+      font-size: 2em;
+      font-weight: bold;
+    }
+    .shop {
+      padding: 40px 10%;
+      text-align: center;
+    }
+    .products {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px;
+      margin-top: 20px;
+    }
+    .product {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      width: 250px;
+      text-align: center;
+      padding-bottom: 15px;
+    }
+    .product img {
+      width: 100%;
+      border-top-left-radius: 8px;
+      border-top-right-radius: 8px;
+      height: 180px;
+      object-fit: cover;
+    }
+    .product h3 { color: #388e3c; }
+    .btn {
+      background: #2e7d32;
+      color: white;
+      padding: 8px 16px;
+      text-decoration: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .btn:hover { background: #1b5e20; }
+    footer {
+      background: #2e7d32;
+      color: white;
+      text-align: center;
+      padding: 20px;
+      margin-top: 40px;
+    }
+
+    /* --- Popup --- */
+    .popup-overlay {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .popup-box {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      width: 90%; max-width: 400px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+    .close-btn {
+      background: #c62828;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      margin-top: 15px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    /* --- Product Add Form --- */
+    .add-product {
+      background: #e8f5e9;
+      padding: 30px;
+      margin: 50px auto;
+      width: 90%;
+      max-width: 500px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .add-product input {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+    .add-product button {
+      width: 100%;
+      background: #2e7d32;
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 1em;
+    }
+    .add-product button:hover {
+      background: #1b5e20;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Ceylon Plant Seed</h1>
+    <p>ලංකාවේ පලා, බීජ සහ ස්වදේශීය පැල — ඔබට ලෝකයේ ඕනම තැනට</p>
+  </header>
+
+  <nav>
+    <a href="#">මුල් පිටුව</a>
+    <a href="#shop">වෙළඳසැල</a>
+    <a href="#add">නව බීජයක් එක් කරන්න</a>
+  </nav>
+
+  <section class="hero">
+    ශ්‍රී ලාංකේය බීජවල සුන්දරත්වය ලෝකයට
+  </section>
+
+  <!-- Shop Section -->
+  <section id="shop" class="shop">
+    <h2></h2>
+    <div id="productList" class="products">
+      <!-- Products will appear here -->
+    </div>
+  </section>
+
+  <!-- Add Product Form -->
+  <section id="add" class="add-product">
+    <h2>නව බීජයක් එකතු කරන්න 🌾</h2>
+    <input type="text" id="seedName" placeholder="බීජයේ නම">
+    <input type="text" id="seedPrice" placeholder="මිල (රු)">
+    <input type="text" id="seedImage" placeholder="රූපයේ URL (උදා: https://...)">
+    <button onclick="addProduct()">Add Product</button>
+  </section>
+
+  <!-- Popup -->
+  <div id="popup" class="popup-overlay">
+    <div class="popup-box">
+      <h3>ගෙවීම් විස්තර</h3>
+      <p><strong>භාණ්ඩය:</strong> <span id="itemName">-</span></p>
+      <p>🏦 Bank: Bank of Ceylon<br>
+         💳 Account: Ceylon Plant Seed<br>
+         🧾 No: 123456789<br>
+         🌍 SWIFT: BCEYLKLX<br>
+         📩 payments@ceylonplantseed.com
+      </p>
+      <button class="close-btn" onclick="closePopup()">ඉවත් වන්න</button>
+    </div>
+  </div>
+
+  <footer>
+    <p>🌍 Shipping: UK | USA | Australia | England</p>
+    <p>💳 Payment: Bank Transfer</p>
+    <p>📩 info@ceylonplantseed.com</p>
+  </footer>
+
+  <script>
+    // Load previous products if available
+    let products = JSON.parse(localStorage.getItem('products')) || [];
+
+    // Display products
+    function displayProducts() {
+      const container = document.getElementById('productList');
+      container.innerHTML = '';
+      products.forEach((p, i) => {
+        container.innerHTML += `
+          <div class="product">
+            <img src="${p.image}" alt="${p.name}">
+            <h3>${p.name}</h3>
+            <p>රු. ${p.price}</p>
+            <button class="btn" onclick="openPopup('${p.name}')">Buy Now</button>
+          </div>`;
+      });
+    }
+
+    // Add new product
+    function addProduct() {
+      const name = document.getElementById('seedName').value;
+      const price = document.getElementById('seedPrice').value;
+      const image = document.getElementById('seedImage').value;
+      if (!name || !price || !image) {
+        alert("සියලු තොරතුරු ඇතුල් කරන්න!");
+        return;
+      }
+      products.push({ name, price, image });
+      localStorage.setItem('products', JSON.stringify(products));
+      displayProducts();
+      document.getElementById('seedName').value = '';
+      document.getElementById('seedPrice').value = '';
+      document.getElementById('seedImage').value = '';
+      alert("බීජය එකතු විය ✅");
+    }
+
+    // Popup functions
+    function openPopup(itemName) {
+      document.getElementById('popup').style.display = 'flex';
+      document.getElementById('itemName').textContent = itemName;
+    }
+    function closePopup() {
+      document.getElementById('popup').style.display = 'none';
+    }
+
+    // Initial load
+    displayProducts();
+  </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ceylon Plant Seed</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Noto Sans Sinhala", sans-serif;
+      background-color: #f6f9f4;
+      color: #333;
+    }
+
+    header {
+      background: linear-gradient(to right, #2e7d32, #81c784);
+      color: white;
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    nav {
+      background: #e8f5e9;
+      display: flex;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    nav a {
+      text-decoration: none;
+      color: #2e7d32;
+      margin: 0 15px;
+      font-weight: bold;
+    }
+
+    nav a:hover {
+      color: #1b5e20;
+    }
+
+    .hero {
+      background: url('https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=1600&q=60') center/cover no-repeat;
+      height: 400px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: white;
+      text-shadow: 2px 2px 6px #000;
+      font-size: 2em;
+      font-weight: bold;
+    }
+
+    .shop {
+      padding: 40px 10%;
+      text-align: center;
+    }
+
+    .products {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .product {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      width: 250px;
+      text-align: center;
+      padding-bottom: 15px;
+    }
+
+    .product img {
+      width: 100%;
+      border-top-left-radius: 8px;
+      border-top-right-radius: 8px;
+    }
+
+    .product h3 {
+      color: #388e3c;
+    }
+
+    .btn {
+      background: #2e7d32;
+      color: white;
+      padding: 10px 20px;
+      text-decoration: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: #1b5e20;
+    }
+
+    footer {
+      background: #2e7d32;
+      color: white;
+      text-align: center;
+      padding: 20px;
+      margin-top: 40px;
+    }
+
+    /* Popup Styles */
+    .popup-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .popup-box {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      width: 90%;
+      max-width: 400px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+
+    .popup-box h3 {
+      color: #2e7d32;
+      margin-bottom: 15px;
+    }
+
+    .close-btn {
+      background: #c62828;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      margin-top: 15px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .close-btn:hover {
+      background: #b71c1c;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Ceylon Plant Seed</h1>
+    <p> බීජ සහ ස්වදේශීය පැල — ඔබට ලෝකයේ ඕනම තැනට</p>
+  </header>
+
+  <nav>
+    <a href="#">මුල් පිටුව</a>
+    <a href="#shop">වෙළඳසැල</a>
+    <a href="#contact">සම්බන්ධ වන්න</a>
+  </nav>
+
+  <section class="hero">
+    ශ්‍රී ලාංකේය බීජවල සුන්දරත්වය ලෝකයට
+  </section>
+
+  
+  </section>
+
+  <!-- Popup -->
+  <div id="popup" class="popup-overlay">
+    <div class="popup-box">
+      <h3>ගෙවීම් විස්තර</h3>
+      <p><strong>නිශ්චිත භාණ්ඩය:</strong> <span id="itemName">-</span></p>
+      <p><strong>ගෙවිය යුතු විස්තර:</strong></p>
+      <p>🏦 Bank: Bank of Ceylon<br>
+         💳 Account Name: Ceylon Plant Seed<br>
+         🧾 Account No: 123456789<br>
+         🌍 SWIFT Code: BCEYLKLX<br>
+         📩 Email: payments@ceylonplantseed.com
+      </p>
+      <button class="close-btn" onclick="closePopup()">ඉවත් වන්න</button>
+    </div>
+  </div>
+
+  <footer id="contact">
+    <p>🌍 බෙදා හැරීම: UK | USA | Australia | England</p>
+    <p>💳 ගෙවීම් ක්‍රමය: Bank Transfer</p>
+    <p>📩 Email: info@ceylonplantseed.com | 📞 WhatsApp: +94 77 123 4567</p>
+    <p>© 2025 Ceylon Plant Seed</p>
+  </footer>
+
+  <script>
+    function openPopup(itemName) {
+      document.getElementById('popup').style.display = 'flex';
+      document.getElementById('itemName').textContent = itemName;
+    }
+    function closePopup() {
+      document.getElementById('popup').style.display = 'none';
+    }
+  </script>
+</body>
+</html>
